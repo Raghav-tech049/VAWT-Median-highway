@@ -1,0 +1,6 @@
+{
+  "name": "HelixMedian VAWT Lab",
+  "description": "Interactive 3D highway median Savonius vertical axis wind turbine simulator and energy efficiency analytics studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

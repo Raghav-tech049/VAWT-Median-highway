@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidTurbineRun(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'corridorName',
+          'turbineCount',
+          'vehiclesCount',
+          'countingBasis',
+          'outputPowerWatts',
+          'theoreticalPowerWatts',
+          'efficiencyPerVehicleTurbine',
+          'efficiencyRatio',
+          'avgVehicleSpeedKmh',
+          'turbineSpacingMeters',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'corridorName',
+          'turbineCount',
+          'vehiclesCount',
+          'countingBasis',
+          'outputPowerWatts',
+          'theoreticalPowerWatts',
+          'efficiencyPerVehicleTurbine',
+          'efficiencyRatio',
+          'avgVehicleSpeedKmh',
+          'turbineSpacingMeters',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.corridorName is string
+        && data.corridorName.size() >= 1
+        && data.corridorName.size() <= 80
+        && data.turbineCount is int
+        && data.turbineCount >= 1
+        && data.turbineCount <= 500
+        && data.vehiclesCount is int
+        && data.vehiclesCount >= 1
+        && data.vehiclesCount <= 250000
+        && data.countingBasis is string
+        && data.countingBasis in ['daily_cumulative', 'hourly', 'interval_15m']
+        && data.outputPowerWatts is number
+        && data.outputPowerWatts >= 0
+        && data.outputPowerWatts <= 5000000
+        && data.theoreticalPowerWatts is number
+        && data.theoreticalPowerWatts >= 0
+        && data.theoreticalPowerWatts <= 5000000
+        && data.efficiencyPerVehicleTurbine is number
+        && data.efficiencyPerVehicleTurbine >= 0
+        && data.efficiencyPerVehicleTurbine <= 100000
+        && data.efficiencyRatio is number
+        && data.efficiencyRatio >= 0
+        && data.efficiencyRatio <= 500
+        && data.avgVehicleSpeedKmh is number
+        && data.avgVehicleSpeedKmh >= 10
+        && data.avgVehicleSpeedKmh <= 250
+        && data.turbineSpacingMeters is number
+        && data.turbineSpacingMeters >= 2
+        && data.turbineSpacingMeters <= 100
+        && data.notes is string
+        && data.notes.size() <= 280
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /turbineRuns/{runId} {
+      allow get: if isVerifiedUser()
+        && isValidId(runId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidTurbineRun(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidTurbineRun(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'corridorName',
+          'turbineCount',
+          'vehiclesCount',
+          'countingBasis',
+          'outputPowerWatts',
+          'theoreticalPowerWatts',
+          'efficiencyPerVehicleTurbine',
+          'efficiencyRatio',
+          'avgVehicleSpeedKmh',
+          'turbineSpacingMeters',
+          'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(runId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

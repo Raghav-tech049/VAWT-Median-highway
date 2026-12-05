@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "TurbineRun": {
+      "title": "TurbineRun",
+      "description": "A recorded observation or simulation run capturing Savonius VAWT count, passing highway vehicle count, counting basis, generated output power, and calculated energy efficiency metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who recorded the run."
+        },
+        "corridorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "4-way highway corridor or test sector label."
+        },
+        "turbineCount": {
+          "type": "integer",
+          "description": "Number of Savonius vertical axis wind turbines installed in the highway medians (1 to 500)."
+        },
+        "vehiclesCount": {
+          "type": "integer",
+          "description": "Number of vehicles passing through the turbine array during the counting window (1 to 250000)."
+        },
+        "countingBasis": {
+          "type": "string",
+          "enum": ["daily_cumulative", "hourly", "interval_15m"],
+          "description": "Whether vehiclesCount represents cumulative 24h daily sum, hourly flow, or 15-minute sample."
+        },
+        "outputPowerWatts": {
+          "type": "number",
+          "description": "Measured or simulated electrical output power generated in Watts."
+        },
+        "theoreticalPowerWatts": {
+          "type": "number",
+          "description": "Baseline theoretical aerodynamic wake power in Watts for comparison."
+        },
+        "efficiencyPerVehicleTurbine": {
+          "type": "number",
+          "description": "Energy efficiency metric in Watt-hours generated per passing vehicle per turbine."
+        },
+        "efficiencyRatio": {
+          "type": "number",
+          "description": "Performance index percentage relative to theoretical Savonius aerodynamic capacity."
+        },
+        "avgVehicleSpeedKmh": {
+          "type": "number",
+          "description": "Average speed of passing highway traffic in km/h."
+        },
+        "turbineSpacingMeters": {
+          "type": "number",
+          "description": "Center-to-center median spacing between Savonius turbines in meters."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 280,
+          "description": "Optional field notes about wind conditions, blade configuration, or vehicle mix."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the run was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the run was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "corridorName",
+        "turbineCount",
+        "vehiclesCount",
+        "countingBasis",
+        "outputPowerWatts",
+        "theoreticalPowerWatts",
+        "efficiencyPerVehicleTurbine",
+        "efficiencyRatio",
+        "avgVehicleSpeedKmh",
+        "turbineSpacingMeters",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/turbineRuns/{runId}": {
+      "schema": {
+        "$ref": "#/entities/TurbineRun"
+      },
+      "description": "Stores user-owned 4-way highway median Savonius VAWT efficiency runs for trend analysis."
+    }
+  }
+}
